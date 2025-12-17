@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snowflix</title>
+    <style>
+        /* ======= Основной стиль ======= */
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: url('https://avatars.mds.yandex.net/i?id=25679bd02f89b9e1bb0cdba07a2b8f737566513b-5403234-images-thumbs&n=13') no-repeat center center fixed;
+            background-size: cover;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        header {
+            background-color: rgba(14, 107, 247, 0.59);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .movies {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 20px;
+            justify-content: center;
+        }
+
+        .movie-card {
+            background-color: rgba(23, 219, 91, 0.908);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            width: 200px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .movie-card:hover {
+            transform: scale(1.05);
+        }
+
+        .movie-card img {
+            width: 100%;
+            border-radius: 10px;
+        }
+
+        .modal {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(192, 192, 192, 0);
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background-color: rgba(0, 0, 0, 0.493);
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        input, button {
+            display: block;
+            margin: 10px auto;
+            padding: 10px;
+            width: 80%;
+            border-radius: 5px;
+            border: none;
+        }
+
+        button {
+            cursor: pointer;
+            background-color: #ff0000;
+            color: rgb(255, 255, 255);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        video {
+            width: 80vw;
+            max-height: 80vh;
+        }
+
+        /* ======= Снег ======= */
+        #snow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: white;
+            font-size: 1em;
+            user-select: none;
+            z-index: 1000;
+            pointer-events: none;
+            animation-name: fall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ======= Снег ======= -->
+    <div id="snow"></div>
+
+    <!-- ======= Модальное окно логина ======= -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <h2>Вход в Snowflix</h2>
+            <input type="text" id="username" placeholder="Имя пользователя">
+            <input type="password" id="password" placeholder="Пароль">
+            <button id="loginBtn">Войти</button>
+            <button id="guestBtn">Войти как Гость</button>
+            <p id="loginError" style="color:red;"></p>
+        </div>
+    </div>
+
+    <!-- ======= Панель администратора ======= -->
+    <div id="adminPanel" class="hidden">
+        <h1>Панель администратора</h1>
+        <input type="text" id="movieTitle" placeholder="Название фильма">
+        <input type="file" id="posterInput" accept="image/*">
+        <input type="file" id="videoInput" accept="video/*">
+        <button id="addMovieBtn">Добавить фильм</button>
+    </div>
+
+    <!-- ======= Основной контент сайта ======= -->
+    <div id="mainContent" class="hidden">
+        <header>
+            <h1>Snowflix</h1>
+        </header>
+        <section class="movies" id="moviesContainer">
+            <!-- Фильмы будут добавляться здесь -->
+        </section>
+    </div>
+
+    <!-- ======= Модальное окно видео ======= -->
+    <div id="videoModal" class="modal hidden">
+        <div class="modal-content">
+            <video id="moviePlayer" controls></video>
+            <button id="closeVideoBtn">Закрыть</button>
+        </div>
+    </div>
+
+    <script>
+        // ======= Логин и роли =======
+        const adminLogin = "admin";
+        const adminPass = "Snow123";
+
+        const loginModal = document.getElementById("loginModal");
+        const mainContent = document.getElementById("mainContent");
+        const adminPanel = document.getElementById("adminPanel");
+        const loginBtn = document.getElementById("loginBtn");
+        const guestBtn = document.getElementById("guestBtn");
+        const loginError = document.getElementById("loginError");
+
+        const addMovieBtn = document.getElementById("addMovieBtn");
+        const moviesContainer = document.getElementById("moviesContainer");
+        const videoModal = document.getElementById("videoModal");
+        const moviePlayer = document.getElementById("moviePlayer");
+        const closeVideoBtn = document.getElementById("closeVideoBtn");
+
+        loginBtn.addEventListener("click", () => {
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+
+            if(username === adminLogin && password === adminPass) {
+                loginModal.classList.add("hidden");
+                adminPanel.classList.remove("hidden");
+                mainContent.classList.remove("hidden");
+                loginError.textContent = "";
+            } else {
+                loginError.textContent = "Неверный логин или пароль!";
+            }
+        });
+
+        guestBtn.addEventListener("click", () => {
+            loginModal.classList.add("hidden");
+            mainContent.classList.remove("hidden");
+        });
+
+        // ======= Добавление фильма =======
+        addMovieBtn.addEventListener("click", () => {
+            const title = document.getElementById("movieTitle").value;
+            const posterFile = document.getElementById("posterInput").files[0];
+            const videoFile = document.getElementById("videoInput").files[0];
+
+            if(!title || !posterFile || !videoFile) {
+                alert("Заполните все поля!");
+                return;
+            }
+
+            const posterURL = URL.createObjectURL(posterFile);
+            const videoURL = URL.createObjectURL(videoFile);
+
+            const movieCard = document.createElement("div");
+            movieCard.className = "movie-card";
+            movieCard.innerHTML = `<img src="${posterURL}" alt="${title}"><p>${title}</p>`;
+            movieCard.addEventListener("click", () => {
+                moviePlayer.src = videoURL;
+                videoModal.classList.remove("hidden");
+                moviePlayer.play();
+            });
+
+            moviesContainer.appendChild(movieCard);
+
+            document.getElementById("movieTitle").value = "";
+            document.getElementById("posterInput").value = "";
+            document.getElementById("videoInput").value = "";
+        });
+
+        closeVideoBtn.addEventListener("click", () => {
+            videoModal.classList.add("hidden");
+            moviePlayer.pause();
+            moviePlayer.src = "";
+        });
+
+        // ======= Снег =======
+        const snowContainer = document.getElementById("snow");
+        const snowflakeCount = 100;
+
+        for(let i = 0; i < snowflakeCount; i++){
+            const snowflake = document.createElement("div");
+            snowflake.classList.add("snowflake");
+            snowflake.textContent = "❄";
+            snowflake.style.left = Math.random() * window.innerWidth + "px";
+            snowflake.style.fontSize = (Math.random() * 10 + 10) + "px";
+            snowflake.style.animationDuration = (Math.random() * 5 + 5) + "s";
+            snowflake.style.opacity = Math.random();
+            snowContainer.appendChild(snowflake);
+        }
+    </script>
+</body>
+</html>
